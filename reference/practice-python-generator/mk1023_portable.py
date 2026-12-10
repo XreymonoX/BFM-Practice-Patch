@@ -124,12 +124,14 @@ put(0x8002C450,[jal(WCH)])
 
 exec(open(HERE+'/exp_add.py').read())
 exec(open(HERE+'/sws_add.py').read())
+_EXTRA=[x for x in __import__('os').environ.get('BFM_EXTRA','').split(',') if x]
+if 'inp_add' in _EXTRA: ORDER_OVR=[0,1,2,3,11,12,13,4,5,6,7,8,9,10]   # v1.0.15+: INPUT row after SWS RNG
 exec(open(HERE+'/reorder_add.py').read())
 exec(open(HERE+'/fix_add.py').read())
 exec(open(HERE+'/room_add.py').read())
 exec(open(HERE+'/blk_add.py').read())
-# v1.0.14 extras, chosen by rebuild.py: qfix_add (PosLoadFix), l3l1_add (menu on L1+L3)
-for _x in [x for x in __import__('os').environ.get('BFM_EXTRA','').split(',') if x]:
+# extras chosen by rebuild.py: qfix_add (v1.0.14 PosLoadFix), inp_add + stk_add (v1.0.17 INPUT display), l3l1_add (menu on L1+L3)
+for _x in _EXTRA:
     exec(open(HERE+'/'+_x+'.py').read())
 # load: only point the reload at the entrance record when it belongs to this zone (same as Restart)
 STUB=0x8002884C; t3_=11

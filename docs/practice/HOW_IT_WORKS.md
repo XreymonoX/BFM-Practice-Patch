@@ -14,7 +14,7 @@ The game calls Practice code from exactly two places:
 ## Practice menu (L3)
 
 - The state block holds menu open (+0), cursor (+1), HUD toggle bits (+2) and selected slot (+3).
-- The cursor stores the *logical* row (0–12). Since v1.0.10, **Menu_Nav** and **Menu_RowY** map it to the display order POS, SPD, GND, RNG, EXP, SWS RNG, SAVE 1, LOAD 1, SAVE 2, LOAD 2, SLOT, DEBUG, TITLE. They use the tables at 0x8004AD4C (logical → display) and 0x8004AD5C (display → logical). This way the handler of each row did not have to change.
+- The cursor stores the *logical* row (0–12, or 0–13 with INPUT). Since v1.0.10, **Menu_Nav** and **Menu_RowY** map it to the display order POS, SPD, GND, RNG, EXP, SWS RNG, (INPUT,) SAVE 1, LOAD 1, SAVE 2, LOAD 2, SLOT, DEBUG, TITLE. INPUT exists only in the `INPUT_DISPLAY` builds (v1.0.15+). They use the tables at 0x8004AD4C (logical → display) and 0x8004AD5C (display → logical). This way the handler of each row did not have to change.
 - Text is built in 17 slots of 48 bytes at 0x801FB080 (pointers at 0x801FB3B0).
 - **L3PauseGuard** (v1.0.4): L3 does nothing while the game's START pause menu is open (0x800B9A15 ≠ 0).
 - **MenuL1L3** (v1.0.14 L1+L3 variant only, 0x8004AE70): the menu toggles only when L1 and L3 are both held and one of them was pressed this frame, and not in the START pause menu. The pad hook at 0x800289AC jumps there before the normal L3 toggle.
@@ -30,6 +30,7 @@ The game calls Practice code from exactly two places:
 | RNG | Game RNG | PracticeFrame |
 | EXP | `BODY LV12 5/487` for BODY/MIND/FUS/LUM. Shows `MAX` at the level cap. | Exp_Text, Exp_Hud (0x80059074, 0x80059E6C) |
 | SWS RNG | `SWS RNG b (nn)`: b = bit 0x40 of the frame counter 0x800B99DA, nn = 64 − (frame & 63) frames until it flips | Sws_Hud, Sws_Text (0x8004A794) |
+| INPUT (v1.0.15–v1.0.17) | Top right, 4 lines laid out like the controller. A button's label (L2, L1, R1, R2, U, SL, ST, T, L, R, L3, R3, S, O, D, X) appears only while it is held, read from the game pad word 0x80078DC2. Under it, the left analog stick: a 3×3 grid with `O` at the stick direction and the X / Y values (centred on 0, up and right positive). It is shown only outside a small dead zone. | Input_Hud + Input_Table (0x8004A900), Stick (0x800301C8) |
 
 ## Save states (L1+START / R3, SAVE n / LOAD n)
 

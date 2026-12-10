@@ -4,12 +4,14 @@ The repository holds two independent patches for the same game, each built from 
 
 | `--patch` | Release | Source | Patched Track 1 SHA-1 |
 |---|---|---|---|
-| `practice` (default) | Practice Patch v1.0.14 | `src/practice/main.asm` + `assets/practice/loading_text.txt` | `493ffdb566b44ce546d04893d190066045aab271` |
-| `practice-l1l3` | Practice Patch v1.0.14, menu on L1+L3 | same source, `MENU_L1L3=1` | `5c7e183375c55219a8eb0ce73478e76d3c0a87c0` |
-| `practice-v1.0.13` | Practice Patch v1.0.13 (previous release) | same source, `PRACTICE_V1013=1` | `58390d42c6d531f502e212156eaa18eb35f445df` |
+| `practice` (default) | Practice Patch v1.0.17 (INPUT display) | `src/practice/main.asm` + `assets/practice/loading_text.txt`, `INPUT_DISPLAY=1` | `81f690aa1450a73ad9bd708b2012b7890be448b9` |
+| `practice-l1l3` | Practice Patch v1.0.17, menu on L1+L3 | same source, `INPUT_DISPLAY=1 MENU_L1L3=1` | `ffe6454ab35a8f8b5b27899c338a3bd72cee11b5` |
+| `practice-v1.0.14` | Practice Patch v1.0.14 | same source, all flags 0 | `493ffdb566b44ce546d04893d190066045aab271` |
+| `practice-v1.0.14-l1l3` | Practice Patch v1.0.14, menu on L1+L3 | same source, `MENU_L1L3=1` | `5c7e183375c55219a8eb0ce73478e76d3c0a87c0` |
+| `practice-v1.0.13` | Practice Patch v1.0.13 (older) | same source, `PRACTICE_V1013=1` | `58390d42c6d531f502e212156eaa18eb35f445df` |
 | `collision` | Collision Viewer v0.6 | `src/collision/main.asm` | `1e7ee89e0546ddc3dadcf80f980f892cd41487e9` |
 
-With the sources as they are in this repository, each build is **byte-identical** to its release. The three Practice builds come from the same source: `tools/build.py` passes `-definelabel PRACTICE_V1013 0|1` and `-definelabel MENU_L1L3 0|1` to armips. The input must be the original `Brave Fencer Musashi (Track 1).bin` (USA), SHA-1 `b44f0f0a19936f23b26188b658e13201a6a9c211`.
+With the sources as they are in this repository, each build is **byte-identical** to its release. The five Practice builds come from the same source: `tools/build.py` passes `-definelabel PRACTICE_V1013 0|1`, `-definelabel MENU_L1L3 0|1` and `-definelabel INPUT_DISPLAY 0|1` to armips. The input must be the original `Brave Fencer Musashi (Track 1).bin` (USA), SHA-1 `b44f0f0a19936f23b26188b658e13201a6a9c211`.
 
 The Practice Patch and the Collision Viewer use the same free regions and cannot be applied together.
 
@@ -31,6 +33,8 @@ From the repository root:
 ```
 python3 tools/build.py "path/to/Brave Fencer Musashi (Track 1).bin" --patch practice --xdelta
 python3 tools/build.py "path/to/Brave Fencer Musashi (Track 1).bin" --patch practice-l1l3 --xdelta
+python3 tools/build.py "path/to/Brave Fencer Musashi (Track 1).bin" --patch practice-v1.0.14 --xdelta
+python3 tools/build.py "path/to/Brave Fencer Musashi (Track 1).bin" --patch practice-v1.0.14-l1l3 --xdelta
 python3 tools/build.py "path/to/Brave Fencer Musashi (Track 1).bin" --patch practice-v1.0.13 --xdelta
 python3 tools/build.py "path/to/Brave Fencer Musashi (Track 1).bin" --patch collision --xdelta
 ```
@@ -41,8 +45,8 @@ Output (Practice):
 input  SHA-1 b44f0f0a19936f23b26188b658e13201a6a9c211
 texture rows 99
 sectors changed 32
-output SHA-1 493ffdb566b44ce546d04893d190066045aab271 -> build/practice/Brave Fencer Musashi (Track 1).bin
-OK: identical to the released Practice Patch v1.0.14
+output SHA-1 81f690aa1450a73ad9bd708b2012b7890be448b9 -> build/practice/Brave Fencer Musashi (Track 1).bin
+OK: identical to the released Practice Patch v1.0.17 (INPUT display)
 patch build/practice/practice.xdelta
 ```
 
@@ -81,7 +85,7 @@ Rules to keep in mind (the R3000 does not protect you from these):
 The Python scripts that generated each patch during development are kept in `reference/`. They are an independent second way to build the same results:
 
 ```
-python3 reference/practice-python-generator/rebuild.py "Brave Fencer Musashi (Track 1).bin" out.bin [v1.0.13|v1.0.14|v1.0.14-l1l3]
+python3 reference/practice-python-generator/rebuild.py "Brave Fencer Musashi (Track 1).bin" out.bin [v1.0.13|v1.0.14|v1.0.14-l1l3|v1.0.17|v1.0.17-l1l3]
 python3 reference/collision-python-generator/mkcol9.py "Brave Fencer Musashi (Track 1).bin" out.bin
 ```
 

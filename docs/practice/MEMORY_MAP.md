@@ -1,10 +1,22 @@
-# Memory map (v1.0.14)
+# Memory map (v1.0.17 / v1.0.14)
 
 Target: *Brave Fencer Musashi* (USA, SLUS-007.26). Main executable `SLUS_007.26`: 0x800 byte header, loaded at **0x80010000**, 0x64800 bytes (ends at 0x80074800). File offset = RAM address − 0x8000F800.
 
-The Practice Patch changes **1616 words** of the executable (1633 in the L1+L3 menu variant) and **11 texture rows** in four data files. Nothing else on the disc changes. No file changes size or position.
+The Practice Patch changes **11 texture rows** in four data files and these words of the executable:
 
-v1.0.14 differs from v1.0.13 in one word (the fix in section 5). The L1+L3 variant adds a hook at 0x800289AC–0x800289B3 (inside the PadHook cave) and 17 words at 0x8004AE70–0x8004AEAB (see 2.2). The source builds all three with `.if PRACTICE_V1013` / `.if MENU_L1L3`.
+| Build | Words changed |
+|---|---|
+| v1.0.17 (INPUT display) | 1819 |
+| v1.0.17, menu on L1+L3 | 1833 |
+| v1.0.14 | 1616 |
+| v1.0.14, menu on L1+L3 | 1630 |
+| v1.0.13 | 1616 |
+
+Nothing else on the disc changes. No file changes size or position. One source builds all five, with three flags:
+
+- `PRACTICE_V1013`: v1.0.13 keeps the bug fixed in v1.0.14 (one word, section 5).
+- `MENU_L1L3`: a hook at 0x800289AC–0x800289B3 (inside the PadHook cave) and the L1+L3 check at 0x8004AE70–0x8004AEAB.
+- `INPUT_DISPLAY` (v1.0.15–v1.0.17): the INPUT display. It uses the new cave at 0x800301C8, the rest of the SWS cave (0x8004A900–0x8004AA17), 0x8004AEAC–0x8004AF43, 14-row menu tables, and 18 text slots with their pointer array moved from +0x3B0 to +0x400 of the state block.
 
 All the code is in [`src/practice/main.asm`](../../src/practice/main.asm). It is ordered by address and has the same sections as this document.
 
@@ -37,25 +49,26 @@ Every cave is an original game function that is overwritten in full. To check th
 | Range used / whole dead span | Original contents | Practice use |
 |---|---|---|
 | 0x80016C28–0x80016E73 / –0x80016EAF | 2 unreferenced functions (0x80016C28, 0x80016D78) | LoadRestart (0x80016C28) with display blanking, blank-counter reset (0x80016D54), SPD vertical speed 0 on the ground (0x80016D60), L3 ignored in the pause menu (0x80016D8C), EventRestartWatch (0x80016DB0) |
-| 0x8004A794–0x8004A8FF / –0x8004AA17 | 2 unreferenced GPU library functions (GsPrstF3LFG + neighbour) | SWS RNG HUD, menu row and toggle (v1.0.9) |
-| 0x8004ACCC–0x8004AE6B / –0x8004AF5B | 2 unreferenced GTE helper functions (GsPrstF4LFG + neighbour) | Menu order NAV/YP and its tables at 0x8004AD4C / 0x8004AD5C (v1.0.10), event-camera load fix at 0x8004AD70 (v1.0.11), room-restart list at 0x8004AE18 (v1.0.12), blank-frame limiter at 0x8004AE38 (v1.0.13); L1+L3 menu check at 0x8004AE70–0x8004AEAB (v1.0.14 MenuL1L3 variant only) |
+| 0x800301C8–0x80030347 / –0x8003046F | 1 unreferenced game function (static scan of the EXE and all overlays, plus a run-time trap test) | Left analog stick in the INPUT display (v1.0.17, `INPUT_DISPLAY` only) |
+| 0x8004A794–0x8004AA17 | 2 unreferenced GPU library functions (GsPrstF3LFG + neighbour) | SWS RNG HUD, menu row and toggle (v1.0.9) up to 0x8004A8FF; INPUT button display and its label table (0x8004A900–0x8004AA17, `INPUT_DISPLAY` only) |
+| 0x8004ACCC–0x8004AE6B / –0x8004AF5B | 2 unreferenced GTE helper functions (GsPrstF4LFG + neighbour) | Menu order NAV/YP and its tables at 0x8004AD4C / 0x8004AD5C (v1.0.10), event-camera load fix at 0x8004AD70 (v1.0.11), room-restart list at 0x8004AE18 (v1.0.12), blank-frame limiter at 0x8004AE38 (v1.0.13); L1+L3 menu check at 0x8004AE70–0x8004AEAB (`MENU_L1L3` only), INPUT menu text and toggle at 0x8004AEAC–0x8004AF43 (`INPUT_DISPLAY` only) |
 | 0x80059074–0x80059233 | 2 unreferenced debug functions (DumpDrawEnv, DumpDispEnv) | EXP display text routine, and the name and offset tables at 0x80059204 (v1.0.8) |
 | 0x80059E6C–0x80059F87 | 1 unreferenced function (DrawOTagEnv) | EXP HUD line, menu text and toggle (v1.0.8) |
 
 ### 2.3 Free space still available
 
-These parts of the caves are not used by v1.0.14. They still hold the original (unreferenced) code, so new code can go there:
+These parts of the caves are not used by v1.0.17 with the L1+L3 menu, the build that uses the most space. They still hold the original (unreferenced) code, so new code can go there:
 
 | Range | Size |
 |---|---|
 | 0x80016E74–0x80016EAF | 60 bytes |
-| 0x8004A900–0x8004AA17 | 280 bytes |
-| 0x8004AE6C–0x8004AF5B | 240 bytes (0x8004AEAC–0x8004AF5B, 176 bytes, in the L1+L3 variant) |
+| 0x80030348–0x8003046F | 296 bytes |
+| 0x8004AF44–0x8004AF5B | 24 bytes |
 | 0x800591D0–0x80059203 | 52 bytes |
 | 0x80059218–0x80059233 | 28 bytes |
 | 0x80059F44–0x80059F87 | 68 bytes |
 
-The base regions in 2.1 are practically full (1–9 words left each).
+v1.0.17 with the menu on L3 also leaves 0x8004AE6C–0x8004AEAB (64 bytes) free. v1.0.14 also leaves 0x8004A900–0x8004AA17 (280 bytes), 0x8004AEAC–0x8004AF5B and the whole 0x800301C8 cave free. The base regions in 2.1 are practically full (1–9 words left each).
 
 ### 2.4 Regions that look free but are not
 
@@ -73,7 +86,7 @@ In normal play the game never writes 0x801F9000–0x801FF9FF. That area is zero 
 |---|---|
 | 0x801F9000–0x801F97FF | Save-state slot 0 (SAVE 1 / LOAD 1) |
 | 0x801F9800–0x801F9FFF | Save-state slot 1 (SAVE 2 / LOAD 2). SLOT picks which slot L1+START / R3 use. Each slot holds the 14 game regions listed at 0x8001C6FC. |
-| 0x801FB000–0x801FB3F3 | Practice state block (register `s0` in most routines): +0 menu open, +1 cursor, +2 HUD toggles, +3 slot, +4/+8/+0xB/+0xC/+0x10 pad and edge state, +0xE load pending, +0xF valid-slot bits, +0x50/+0x54 base fields, +0x7C magic `'PRAC'`, +0x80 17 text slots × 48 bytes, +0x3B0 text slot pointers |
+| 0x801FB000–0x801FB447 | Practice state block (register `s0` in most routines): +0 menu open, +1 cursor, +2 HUD toggle bits (0x10 EXP, 0x20 SWS RNG, 0x40 INPUT), +3 slot, +4/+8/+0xB/+0xC/+0x10 pad and edge state, +0xE load pending, +0xF valid-slot bits, +0x50/+0x54 base fields, +0x7C magic `'PRAC'`, +0x80 text slots × 48 bytes (17 in v1.0.14, 18 in v1.0.17), text slot pointers at +0x3B0 (v1.0.14) or +0x400 (v1.0.17) |
 | 0x801FBA00 | Load wait counter |
 | 0x801FBA01 | Load sync flag |
 | 0x801FBA02 | Display-blank counter |
@@ -89,6 +102,8 @@ Hardware: during loads the code writes 0x03000001 / 0x03000000 to GP1 (0x1F80181
 | Address | Meaning |
 |---|---|
 | 0x800B99DA | Frame counter (u16). SWS RNG shows bit 0x40 of it. |
+| 0x80078DC2 | Pad buttons (u16, game pad block), read by the INPUT display |
+| 0x80078DC6 / 0x80078DC7 | Left stick X / Y (0x80 = centre; the game puts the DualShock in analog mode itself) |
 | 0x800B99DE | Game mode |
 | 0x800B99F0 | Game sub-mode (8 = fade-in, 9 = in play) |
 | 0x800B9A08 | Current zone |

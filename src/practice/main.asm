@@ -1,28 +1,31 @@
 ; =============================================================================
-; Brave Fencer Musashi (USA, SLUS-007.26) - Practice Patch v1.0.14
+; Brave Fencer Musashi (USA, SLUS-007.26) - Practice Patch v1.0.17
 ; Complete source of every change to the main executable, for the armips assembler.
 ;
-; One source, three builds, selected with armips -definelabel (tools/build.py does this):
-;   --patch practice          PRACTICE_V1013=0 MENU_L1L3=0   v1.0.14 (menu on L3)
-;   --patch practice-l1l3     PRACTICE_V1013=0 MENU_L1L3=1   v1.0.14, menu on L1+L3
-;   --patch practice-v1.0.13  PRACTICE_V1013=1 MENU_L1L3=0   v1.0.13 (previous release)
+; One source, five builds, selected with armips -definelabel (tools/build.py does this):
+;   --patch practice              v1.0.17 with INPUT display, menu on L3       INPUT_DISPLAY=1
+;   --patch practice-l1l3         v1.0.17 with INPUT display, menu on L1+L3    INPUT_DISPLAY=1 MENU_L1L3=1
+;   --patch practice-v1.0.14      v1.0.14 without INPUT display, menu on L3    (all 0)
+;   --patch practice-v1.0.14-l1l3 v1.0.14 without INPUT display, menu on L1+L3 MENU_L1L3=1
+;   --patch practice-v1.0.13      v1.0.13 (older release)                      PRACTICE_V1013=1
 ;
 ; Assemble with tools/build.py --patch <variant>, which extracts SLUS_007.26 from the original Track 1
-; to build/, runs:   armips src/practice/main.asm   (from the repository root)
-; and writes the result back into the disc image.
+; to build/, runs armips on this file (from the repository root) and writes the result back
+; into the disc image.
 ;
 ; Conventions
 ;  * Every block starts with .org <RAM address>. The EXE header is 0x800 bytes and the
 ;    file is loaded at 0x80010000, so file offset = address - 0x8000F800.
 ;  * Only the words that differ from the original EXE are written. Inside the code
-;    caves the original contents (dead game functions) are simply overwritten; at the two
+;    caves the original contents (dead game functions) are simply overwritten; at the
 ;    hook points outside the caves, "orig:" shows the instruction that was replaced.
+;  * .if blocks hold the words that differ between the builds. A branch that keeps the
+;    original game word writes nothing there.
 ;  * R3000 load delay slots and branch delay slots are written out explicitly;
-;    armips does not reorder or insert anything.
+;    armips does not reorder or insert anything. GTE (COP2) instructions are .word.
 ;  * Comments in brackets [..] resolve lui/offset pairs to RAM addresses.
 ;  * See docs/practice/MEMORY_MAP.md for the free regions, RAM variables and safety checks.
 ; =============================================================================
-
 .psx
 .open "build/SLUS_007.26", 0x8000F800
 
@@ -59,7 +62,7 @@ LoadRestart:
     lbu t5,-0x45FE(t7)                 ; 80016C50  [0x801FBA02 display-blank counter]
     lui t6,0x1F80                      ; 80016C54
     beq t1,zero,BlankCounterReset      ; 80016C58
-    addiu t0,t0,-0x8                   ; 80016C5C
+    addiu t0,t0,-0x8                   ; 80016C5C  [0x800BFFF8]
     sltiu t3,t0,0x2                    ; 80016C60
     beq t3,zero,L_80016C84             ; 80016C64
     addiu t3,zero,0x2D                 ; 80016C68
@@ -106,7 +109,7 @@ L_80016CC8:
     beq t4,zero,L_80016D40             ; 80016CFC
     lw t3,0x2C7C(t3)                   ; 80016D00  [0x80072C7C]
     nop                                ; 80016D04
-    lw t3,0x0(t3)                      ; 80016D08
+    lw t3,0x0(t3)                      ; 80016D08  [0x80070000]
     addiu t4,a0,0x2F                   ; 80016D0C
     beq t3,t4,L_80016D40               ; 80016D10
     addiu t2,zero,0x1                  ; 80016D14
@@ -423,17 +426,17 @@ sub_800195DC:
     lw t4,0x6B78(t4)                   ; 8001969C  [0x80126B78]
     lui t5,0x8011                      ; 800196A0
     sh t2,0x52A0(t5)                   ; 800196A4  [0x801152A0]
-    sh t1,0x12(t4)                     ; 800196A8
+    sh t1,0x12(t4)                     ; 800196A8  [0x80120012]
     lw t5,-0x4020(t3)                  ; 800196AC  [0x801FBFE0]
     lw t6,-0x401C(t3)                  ; 800196B0  [0x801FBFE4]
     lw t7,-0x4018(t3)                  ; 800196B4  [0x801FBFE8]
-    sw t5,0x34(t4)                     ; 800196B8
+    sw t5,0x34(t4)                     ; 800196B8  [0x80120034]
     lw t5,-0x4014(t3)                  ; 800196BC  [0x801FBFEC]
-    sw t6,0x38(t4)                     ; 800196C0
+    sw t6,0x38(t4)                     ; 800196C0  [0x80120038]
     lw t6,-0x4010(t3)                  ; 800196C4  [0x801FBFF0]
-    sw t7,0x3C(t4)                     ; 800196C8
-    sw t5,0x40(t4)                     ; 800196CC
-    sw t6,0x44(t4)                     ; 800196D0
+    sw t7,0x3C(t4)                     ; 800196C8  [0x8012003C]
+    sw t5,0x40(t4)                     ; 800196CC  [0x80120040]
+    sw t6,0x44(t4)                     ; 800196D0  [0x80120044]
     lui a0,0x8006                      ; 800196D4
     jal 0x80019064                     ; 800196D8  ; game: guess_StartPadVibration
     addiu a0,a0,0x2C04                 ; 800196DC  [0x80062C04 guess_g_RumblePatternFade]
@@ -766,7 +769,7 @@ PadHook:
     beq v0,zero,L_80028728             ; 80028700
     lw t0,0x20(sp)                     ; 80028704
     nop                                ; 80028708
-    ori t0,t0,0x801                    ; 8002870C
+    ori t0,t0,0x801                    ; 8002870C  [0x800C0801]
     sw t0,0x20(sp)                     ; 80028710
     addiu t0,zero,0x1                  ; 80028714
     bne v0,t0,L_80028728               ; 80028718
@@ -784,7 +787,7 @@ L_80028728:
     beq v0,zero,L_8002876C             ; 80028744
     lw t0,0x20(sp)                     ; 80028748
     nop                                ; 8002874C
-    ori t0,t0,0x101                    ; 80028750
+    ori t0,t0,0x101                    ; 80028750  [0x800C0101]
     sw t0,0x20(sp)                     ; 80028754
     addiu t0,zero,0x1                  ; 80028758
     bne v0,t0,L_8002876C               ; 8002875C
@@ -802,7 +805,7 @@ L_8002876C:
     beq v0,zero,L_800287B0             ; 80028788
     lw t0,0x20(sp)                     ; 8002878C
     nop                                ; 80028790
-    ori t0,t0,0x104                    ; 80028794
+    ori t0,t0,0x104                    ; 80028794  [0x800C0104]
     sw t0,0x20(sp)                     ; 80028798
     addiu t0,zero,0x1                  ; 8002879C
     bne v0,t0,L_800287B0               ; 800287A0
@@ -820,7 +823,7 @@ L_800287B0:
     beq v0,zero,L_800287F4             ; 800287CC
     lw t0,0x20(sp)                     ; 800287D0
     nop                                ; 800287D4
-    ori t0,t0,0x808                    ; 800287D8
+    ori t0,t0,0x808                    ; 800287D8  [0x800C0808]
     sw t0,0x20(sp)                     ; 800287DC
     addiu t0,zero,0x1                  ; 800287E0
     bne v0,t0,L_800287F4               ; 800287E4
@@ -838,7 +841,7 @@ L_800287F4:
     beq v0,zero,L_80028838             ; 80028810
     lw t0,0x20(sp)                     ; 80028814
     nop                                ; 80028818
-    ori t0,t0,0x108                    ; 8002881C
+    ori t0,t0,0x108                    ; 8002881C  [0x800C0108]
     sw t0,0x20(sp)                     ; 80028820
     addiu t0,zero,0x1                  ; 80028824
     bne v0,t0,L_80028838               ; 80028828
@@ -852,7 +855,7 @@ L_80028838:
     beq zero,zero,L_80028864           ; 80028844
     nop                                ; 80028848
 LoadEntranceStub:
-    addiu t0,t0,-0x71B0                ; 8002884C
+    addiu t0,t0,-0x71B0                ; 8002884C  [0x800B8E50]
     bne t4,t5,L_8001C51C               ; 80028850
     lui t2,0x800B                      ; 80028854
     sb t1,-0x1942(t2)                  ; 80028858  [0x800AE6BE entrance index]
@@ -902,7 +905,7 @@ L_800288D8:
     addiu a1,a1,0x4                    ; 800288F0
 L_800288F4:
     addiu a0,a0,0x4                    ; 800288F4
-    addiu t2,t2,-0x1                   ; 800288F8
+    addiu t2,t2,-0x1                   ; 800288F8  [0x800AFFFF]
     bne t2,zero,L_800288D8             ; 800288FC
 
 .org 0x80028904
@@ -920,27 +923,28 @@ sub_80028924:
     lw t0,0x6B78(t0)                   ; 80028928  [0x80126B78]
     lui t2,0x8011                      ; 8002892C
     lhu t2,0x52A0(t2)                  ; 80028930  [0x801152A0]
-    lhu t1,0x12(t0)                    ; 80028934
+    lhu t1,0x12(t0)                    ; 80028934  [0x80120012]
     lui t4,0x8020                      ; 80028938
     sh t2,-0x3D3A(t4)                  ; 8002893C  [0x801FC2C6 quick-save buffer +0x2C6]
     sh t1,-0x3D3C(t4)                  ; 80028940  [0x801FC2C4 quick-save buffer +0x2C4]
     xor v0,v0,t1                       ; 80028944
     xor v0,v0,t2                       ; 80028948
-    lw t5,0x34(t0)                     ; 8002894C
-    lw t6,0x38(t0)                     ; 80028950
-    lw t7,0x3C(t0)                     ; 80028954
+    lw t5,0x34(t0)                     ; 8002894C  [0x80120034]
+    lw t6,0x38(t0)                     ; 80028950  [0x80120038]
+    lw t7,0x3C(t0)                     ; 80028954  [0x8012003C]
     sw t5,-0x4020(t4)                  ; 80028958  [0x801FBFE0]
-    lw t5,0x40(t0)                     ; 8002895C
+    lw t5,0x40(t0)                     ; 8002895C  [0x80120040]
     sw t6,-0x401C(t4)                  ; 80028960  [0x801FBFE4]
-    lw t6,0x44(t0)                     ; 80028964
+    lw t6,0x44(t0)                     ; 80028964  [0x80120044]
     sw t7,-0x4018(t4)                  ; 80028968  [0x801FBFE8]
     sw t5,-0x4014(t4)                  ; 8002896C  [0x801FBFEC]
     jr ra                              ; 80028970
 .if PRACTICE_V1013
-    sw t6,-0x1010(t4)                  ; 80028974  [0x801FEFF0]  v1.0.13: bug, stores the 5th position word outside the buffer
+    sw t6,-0x1010(t4)                  ; 80028974  [0x801FEFF0]  position save, 5th model word (v1.0.13: wrong address 0x801FEFF0; fixed in v1.0.14)
 .else
-    sw t6,-0x4010(t4)                  ; 80028974  [0x801FBFF0 quick-save extra word]  v1.0.14 fix (PosLoadFix)
+    sw t6,-0x4010(t4)                  ; 80028974  [0x801FBFF0]  position save, 5th model word (v1.0.13: wrong address 0x801FEFF0; fixed in v1.0.14)
 .endif
+.org 0x80028978
 sub_80028978:
     lui t7,0x800C                      ; 80028978
     lhu t8,-0x6622(t7)                 ; 8002897C  [0x800B99DE game mode]
@@ -957,36 +961,38 @@ L_800289A4:
     nor t0,t0,zero                     ; 800289A4
     and t0,t0,t3                       ; 800289A8
 .if MENU_L1L3
-    j MenuL1L3                         ; 800289AC  L1+L3 variant: check the combo first
+    j MenuL1L3                         ; 800289AC
     sh t3,-0x4FF8(t9)                  ; 800289B0  [0x801FB008 Practice state +0x8]
 .else
     andi t2,t0,0x200                   ; 800289AC
     beq t2,zero,L_800289C0             ; 800289B0
 .endif
-    sh t3,-0x4FF8(t9)                  ; 800289B4  [0x801FB008 Practice state +0x8]
+.org 0x800289B4
+    sh t3,-0x4FF8(t9)                  ; 800289B4
+L_800289B8:
     xori t1,t1,0x1                     ; 800289B8
-    sb t1,-0x5000(t9)                  ; 800289BC  [0x801FB000 Practice state]
+    sb t1,-0x5000(t9)                  ; 800289BC
 L_800289C0:
-    lhu t5,-0x4FF4(t9)                 ; 800289C0  [0x801FB00C Practice state +0xC]
+    lhu t5,-0x4FF4(t9)                 ; 800289C0
     xor t0,t0,t2                       ; 800289C4
     or t5,t5,t0                        ; 800289C8
-    sh t5,-0x4FF4(t9)                  ; 800289CC  [0x801FB00C Practice state +0xC]
-    lhu t6,-0x3D18(t9)                 ; 800289D0  [0x801FC2E8 quick-save buffer +0x2E8]
+    sh t5,-0x4FF4(t9)                  ; 800289CC
+    lhu t6,-0x3D18(t9)                 ; 800289D0
     bne t1,zero,L_800289F0             ; 800289D4
     andi t4,t3,0x804                   ; 800289D8
     xori t4,t4,0x804                   ; 800289DC
     bne t4,zero,L_80028A08             ; 800289E0
     ori t6,t6,0x804                    ; 800289E4
     jr ra                              ; 800289E8
-    sh t6,-0x3D18(t9)                  ; 800289EC  [0x801FC2E8 quick-save buffer +0x2E8]
+    sh t6,-0x3D18(t9)                  ; 800289EC
 L_800289F0:
     sh zero,0x32(a0)                   ; 800289F0
     or t6,t6,t3                        ; 800289F4
-    sh t6,-0x3D18(t9)                  ; 800289F8  [0x801FC2E8 quick-save buffer +0x2E8]
+    sh t6,-0x3D18(t9)                  ; 800289F8
     jr ra                              ; 800289FC
     sh zero,0x3A(a0)                   ; 80028A00
 L_80028A04:
-    sb zero,-0x5000(t9)                ; 80028A04  [0x801FB000 Practice state]
+    sb zero,-0x5000(t9)                ; 80028A04
 L_80028A08:
     jr ra                              ; 80028A08
     nop                                ; 80028A0C
@@ -1088,7 +1094,7 @@ L_8002C510:
     andi t2,t0,0x804                   ; 8002C524
     beq t2,zero,L_8002C550             ; 8002C528
     lui t3,0x8008                      ; 8002C52C
-    lhu t3,-0x723E(t3)                 ; 8002C530  [0x80078DC2 guess_padState_raw]
+    lhu t3,-0x723E(t3)                 ; 8002C530  [0x80078DC2 pad buttons (game pad block)]
     addiu a0,t4,0x4                    ; 8002C534
     andi t3,t3,0x804                   ; 8002C538
     xori t3,t3,0x804                   ; 8002C53C
@@ -1150,7 +1156,12 @@ L_8002C5D8:
     sh zero,0xC(v0)                    ; 8002C600
     sll t1,s1,2                        ; 8002C604
     addu t1,t1,s0                      ; 8002C608
+.if INPUT_DISPLAY
+    sw v0,0x400(t1)                    ; 8002C60C
+.else
     sw v0,0x3B0(t1)                    ; 8002C60C
+.endif
+.org 0x8002C610
 L_8002C610:
     srl t0,s4,16                       ; 8002C610
     sh t0,0x2(v0)                      ; 8002C614
@@ -1164,10 +1175,20 @@ L_8002C628:
     sll t1,s1,2                        ; 8002C62C
     sh zero,0x0(v0)                    ; 8002C630
     addu t1,t1,s0                      ; 8002C634
+.if INPUT_DISPLAY
+    sw zero,0x400(t1)                  ; 8002C638
+.else
     sw zero,0x3B0(t1)                  ; 8002C638
+.endif
+.org 0x8002C63C
 L_8002C63C:
     addiu s1,s1,0x1                    ; 8002C63C
+.if INPUT_DISPLAY
+    sltiu t0,s1,0x12                   ; 8002C640
+.else
     sltiu t0,s1,0x11                   ; 8002C640
+.endif
+.org 0x8002C644
     bne t0,zero,L_8002C558             ; 8002C644
     nop                                ; 8002C648
 L_8002C64C:
@@ -1183,7 +1204,12 @@ L_8002C64C:
 sub_8002C670:
     sll t0,s1,2                        ; 8002C670
     addu t0,t0,s0                      ; 8002C674
+.if INPUT_DISPLAY
+    lw v0,0x400(t0)                    ; 8002C678
+.else
     lw v0,0x3B0(t0)                    ; 8002C678
+.endif
+.org 0x8002C67C
     lui t1,0x800C                      ; 8002C67C
     addiu t1,t1,-0x6C28                ; 8002C680  [0x800B93D8]
     sltu t2,v0,t1                      ; 8002C684
@@ -1460,6 +1486,125 @@ PracticeInit:
     sw t1,0x7C(s0)                     ; 8002D7EC
 
 ; -----------------------------------------------------------------------------
+; CAVE 0x800301C8-0x8003046F (v1.0.17, INPUT_DISPLAY only)
+;   One unreferenced game function (static scan of the EXE and all overlays, plus a run-time trap test).
+;   STK: left analog stick in the INPUT display, a 3x3 grid with O at the stick direction and the X / Y values, shown only outside a small dead zone.
+; -----------------------------------------------------------------------------
+.org 0x800301C8
+.if INPUT_DISPLAY
+Stick:
+    addiu t0,s1,-0xC                   ; 800301C8
+    sltiu t1,t0,0x3                    ; 800301CC
+    beq t1,zero,Stick_Skip             ; 800301D0
+    lbu t2,0x2(s0)                     ; 800301D4
+    lui t3,0x8008                      ; 800301D8
+    andi t2,t2,0x40                    ; 800301DC
+    beq t2,zero,Stick_Skip             ; 800301E0
+    nop                                ; 800301E4
+    lbu t4,-0x723A(t3)                 ; 800301E8  [0x80078DC6 left stick X]
+    lbu t5,-0x7239(t3)                 ; 800301EC  [0x80078DC7 left stick Y]
+    addiu t6,zero,0x80                 ; 800301F0
+    addiu t4,t4,-0x80                  ; 800301F4
+    subu t5,t6,t5                      ; 800301F8
+    addiu t6,t4,0x13                   ; 800301FC
+    sltiu t6,t6,0x27                   ; 80030200
+    addiu t7,t5,0x13                   ; 80030204
+    sltiu t7,t7,0x27                   ; 80030208
+    and t6,t6,t7                       ; 8003020C
+    bne t6,zero,Stick_Empty            ; 80030210
+    nop                                ; 80030214
+    addiu t1,zero,0x20                 ; 80030218
+    sb t1,0x0(s3)                      ; 8003021C
+    sb t1,0x1(s3)                      ; 80030220
+    sb t1,0x2(s3)                      ; 80030224
+    addiu t6,zero,0x1                  ; 80030228
+    slti t7,t5,0x31                    ; 8003022C
+    bne t7,zero,L_8003023C             ; 80030230
+    nop                                ; 80030234
+    addiu t6,zero,0x0                  ; 80030238
+L_8003023C:
+    slti t7,t5,-0x30                   ; 8003023C
+    beq t7,zero,L_8003024C             ; 80030240
+    nop                                ; 80030244
+    addiu t6,zero,0x2                  ; 80030248
+L_8003024C:
+    bne t6,t0,L_80030284               ; 8003024C
+    nop                                ; 80030250
+    addiu t7,zero,0x1                  ; 80030254
+    slti t8,t4,0x31                    ; 80030258
+    bne t8,zero,L_80030268             ; 8003025C
+    nop                                ; 80030260
+    addiu t7,zero,0x2                  ; 80030264
+L_80030268:
+    slti t8,t4,-0x30                   ; 80030268
+    beq t8,zero,L_80030278             ; 8003026C
+    nop                                ; 80030270
+    addiu t7,zero,0x0                  ; 80030274
+L_80030278:
+    addu t8,s3,t7                      ; 80030278
+    addiu t9,zero,0x4F                 ; 8003027C
+    sb t9,0x0(t8)                      ; 80030280
+L_80030284:
+    addiu t1,zero,0x1                  ; 80030284
+    beq t0,t1,L_80030308               ; 80030288
+    nop                                ; 8003028C
+    addiu t8,t4,0x0                    ; 80030290
+    beq t0,zero,L_800302A4             ; 80030294
+    addiu t9,zero,0x58                 ; 80030298
+    addiu t8,t5,0x0                    ; 8003029C
+    addiu t9,zero,0x59                 ; 800302A0
+L_800302A4:
+    addiu t1,zero,0x20                 ; 800302A4
+    sb t1,0x3(s3)                      ; 800302A8
+    sb t9,0x4(s3)                      ; 800302AC
+    bgez t8,L_800302C0                 ; 800302B0
+    nop                                ; 800302B4
+    addiu t1,zero,0x2D                 ; 800302B8
+    subu t8,zero,t8                    ; 800302BC
+L_800302C0:
+    sb t1,0x5(s3)                      ; 800302C0
+    sltiu t1,t8,0x64                   ; 800302C4
+    xori t1,t1,0x1                     ; 800302C8
+    addiu t2,t1,0x30                   ; 800302CC
+    sb t2,0x6(s3)                      ; 800302D0
+    beq t1,zero,L_800302E0             ; 800302D4
+    nop                                ; 800302D8
+    addiu t8,t8,-0x64                  ; 800302DC
+L_800302E0:
+    addiu t1,zero,0xA                  ; 800302E0
+    divu t8,t1                         ; 800302E4
+    mflo t2                            ; 800302E8
+    mfhi t3                            ; 800302EC
+    addiu t2,t2,0x30                   ; 800302F0
+    addiu t3,t3,0x30                   ; 800302F4
+    sb t2,0x7(s3)                      ; 800302F8
+    sb t3,0x8(s3)                      ; 800302FC
+    beq zero,zero,Stick_Draw           ; 80030300
+    sb zero,0x9(s3)                    ; 80030304
+L_80030308:
+    beq zero,zero,Stick_Draw           ; 80030308
+    sb zero,0x3(s3)                    ; 8003030C
+Stick_Empty:
+    addiu t1,zero,0x20                 ; 80030310
+    sb t1,0x0(s3)                      ; 80030314
+    sb zero,0x1(s3)                    ; 80030318
+Stick_Draw:
+    addiu t1,s1,-0x8                   ; 8003031C
+    sll t2,t1,3                        ; 80030320
+    sll t3,t1,1                        ; 80030324
+    addu t2,t2,t3                      ; 80030328
+    addiu t2,t2,0xC                    ; 8003032C
+    lui s4,0xD0                        ; 80030330
+    or s4,s4,t2                        ; 80030334
+    j L_8002C5D8                       ; 80030338
+    nop                                ; 8003033C
+Stick_Skip:
+    j Sws_HudSkip                      ; 80030340
+    nop                                ; 80030344
+.else
+.endif
+
+; -----------------------------------------------------------------------------
 ; CAVE 0x80038958-0x80038A57 (base Practice)
 ;   Two unreferenced game functions.
 ;   LoadDecide at 0x800389D0 (full restore vs. keep the room start), LoadSync, RedoAsRestart at 0x80038A38.
@@ -1540,18 +1685,35 @@ RedoAsRestart:
     nop                                ; 80038A50
 
 ; -----------------------------------------------------------------------------
-; CAVE 0x8004A794-0x8004AA17 (v1.0.9)
+; CAVE 0x8004A794-0x8004AA17 (v1.0.9, v1.0.15-v1.0.17)
 ;   Two unreferenced GPU library functions (GsPrstF3LFG and its neighbour).
 ;   SWS RNG: HUD line, menu row and toggle (bit 0x40 of the frame counter 0x800B99DA + frames until it flips).
+;   INPUT_DISPLAY: the INPUT HUD lines (INPH) and the button-label table at 0x8004A9A8 fill the rest of the cave (0x8004A900-0x8004AA17).
+; -----------------------------------------------------------------------------
+; -----------------------------------------------------------------------------
+; INPUT_DISPLAY: button display (v1.0.15-v1.0.17)
+;   Four HUD text lines at the top right (text slots 8-11, free while the menu is closed), HUD bit 0x40.
+;   Each label (L2, L1, R1, R2, U, SL, ST, T, L, R, L3, R3, S, O, D, X) is shown only while its button is held.
+;   Input_Table: 4 lines x (14 characters + 14 button indices, 0xFF = fixed space).
 ; -----------------------------------------------------------------------------
 .org 0x8004A794
 Sws_Hud:
     addiu t0,zero,0x10                 ; 8004A794
+.if INPUT_DISPLAY
+    bne s1,t0,Input_Hud                ; 8004A798
+.else
     bne s1,t0,Sws_HudSkip              ; 8004A798
+.endif
+.org 0x8004A79C
     lbu t2,0x2(s0)                     ; 8004A79C
     nop                                ; 8004A7A0
     andi t2,t2,0x20                    ; 8004A7A4
+.if INPUT_DISPLAY
+    beq t2,zero,Input_Hud              ; 8004A7A8
+.else
     beq t2,zero,Sws_HudSkip            ; 8004A7A8
+.endif
+.org 0x8004A7AC
     nop                                ; 8004A7AC
     jal Sws_Text                       ; 8004A7B0
     or a1,s3,zero                      ; 8004A7B4
@@ -1612,8 +1774,14 @@ Sws_Toggle:
     xori t1,t1,0x20                    ; 8004A87C
     jr ra                              ; 8004A880
     sb t1,0x2(s0)                      ; 8004A884
+.if INPUT_DISPLAY
+Sws_ToggleNext:
+    j Input_Toggle                     ; 8004A888
+.else
 Sws_ToggleNext:
     j SaveLoadEntry                    ; 8004A888
+.endif
+.org 0x8004A88C
     nop                                ; 8004A88C
 Sws_MenuText:
     addiu t0,zero,0xD                  ; 8004A890
@@ -1644,15 +1812,104 @@ L_8004A8E8:
     sw t1,0xC(a1)                      ; 8004A8EC
     jr ra                              ; 8004A8F0
     sb zero,0x10(a1)                   ; 8004A8F4
+.if INPUT_DISPLAY
+Sws_MenuTextNext:
+    j Input_MenuText                   ; 8004A8F8
+.else
 Sws_MenuTextNext:
     j L_8001C648                       ; 8004A8F8
+.endif
+.org 0x8004A8FC
     nop                                ; 8004A8FC
+.if INPUT_DISPLAY
+Input_Hud:
+    addiu t0,s1,-0x8                   ; 8004A900
+    sltiu t1,t0,0x4                    ; 8004A904
+    beq t1,zero,Input_HudSkip          ; 8004A908
+    lbu t2,0x2(s0)                     ; 8004A90C
+    lui t3,0x8008                      ; 8004A910
+    andi t2,t2,0x40                    ; 8004A914
+    beq t2,zero,Input_HudSkip          ; 8004A918
+    nop                                ; 8004A91C
+    lhu t3,-0x723E(t3)                 ; 8004A920  [0x80078DC2 pad buttons (game pad block)]
+    sll t4,t0,5                        ; 8004A924
+    sll t5,t0,2                        ; 8004A928
+    subu t4,t4,t5                      ; 8004A92C
+    lui t5,0x8005                      ; 8004A930
+    addiu t5,t5,-0x5658                ; 8004A934  [0x8004A9A8]
+    addu t4,t4,t5                      ; 8004A938
+    or t6,s3,zero                      ; 8004A93C
+    addiu t7,zero,0xE                  ; 8004A940
+L_8004A944:
+    lbu t8,0x0(t4)                     ; 8004A944
+    lbu t9,0xE(t4)                     ; 8004A948
+    addiu v1,zero,0xFF                 ; 8004A94C
+    beq t9,v1,L_8004A968               ; 8004A950
+    srlv v1,t3,t9                      ; 8004A954
+    andi v1,v1,0x1                     ; 8004A958
+    bne v1,zero,L_8004A968             ; 8004A95C
+    nop                                ; 8004A960
+    addiu t8,zero,0x20                 ; 8004A964
+L_8004A968:
+    sb t8,0x0(t6)                      ; 8004A968
+    addiu t4,t4,0x1                    ; 8004A96C
+    addiu t7,t7,-0x1                   ; 8004A970
+    bne t7,zero,L_8004A944             ; 8004A974
+    addiu t6,t6,0x1                    ; 8004A978
+    sb zero,0x0(t6)                    ; 8004A97C
+    sll t1,t0,3                        ; 8004A980
+    sll t2,t0,1                        ; 8004A984
+    addu t1,t1,t2                      ; 8004A988
+    addiu t1,t1,0xC                    ; 8004A98C
+    lui s4,0xD0                        ; 8004A990
+    or s4,s4,t1                        ; 8004A994
+    j L_8002C5D8                       ; 8004A998
+    nop                                ; 8004A99C
+Input_HudSkip:
+    j Stick                            ; 8004A9A0
+.else
+.endif
+
+.org 0x8004A9A8
+.if INPUT_DISPLAY
+Input_Table:
+    .word 0x4C20324C                   ; 8004A9A8  "L2 L"
+    .word 0x20202031                   ; 8004A9AC  "1   "
+    .word 0x20315220                   ; 8004A9B0  " R1 "
+    .word 0x00003252                   ; 8004A9B4  "R2.."
+    .word 0xFF0202FF                   ; 8004A9B8
+    .word 0x03FFFFFF                   ; 8004A9BC
+    .word 0x0101FF03                   ; 8004A9C0
+    .word 0x20205520                   ; 8004A9C4  " U  "
+    .word 0x53204C53                   ; 8004A9C8  "SL S"
+    .word 0x20202054                   ; 8004A9CC  "T   "
+    .word 0x0CFF2054                   ; 8004A9D0
+    .word 0x0808FFFF                   ; 8004A9D4
+    .word 0xFF0B0BFF                   ; 8004A9D8
+    .word 0xFF04FFFF                   ; 8004A9DC
+    .word 0x2052204C                   ; 8004A9E0  "L R "
+    .word 0x5220334C                   ; 8004A9E4  "L3 R"
+    .word 0x53202033                   ; 8004A9E8  "3  S"
+    .word 0xFF0F4F20                   ; 8004A9EC
+    .word 0x0909FF0D                   ; 8004A9F0
+    .word 0xFF0A0AFF                   ; 8004A9F4
+    .word 0x05FF07FF                   ; 8004A9F8
+    .word 0x20204420                   ; 8004A9FC  " D  "
+    .word 0x20202020                   ; 8004AA00
+    .word 0x20202020                   ; 8004AA04
+    .word 0x0EFF2058                   ; 8004AA08
+    .word 0xFFFFFFFF                   ; 8004AA0C
+    .word 0xFFFFFFFF                   ; 8004AA10
+    .word 0xFF06FFFF                   ; 8004AA14
+.else
+.endif
 
 ; -----------------------------------------------------------------------------
 ; CAVE 0x8004ACCC-0x8004AF5B (v1.0.10-v1.0.13)
 ;   Two unreferenced GTE helper functions (GsPrstF4LFG and its neighbour).
 ;   Menu_Nav / Menu_RowY + order tables (v1.0.10), CamFix (v1.0.11: event camera on load),
 ;   RoomRestartList (v1.0.12: rooms that always restart on load, currently 0x308E), BlankLimiter (v1.0.13).
+;   MENU_L1L3: L1+L3 menu check at 0x8004AE70. INPUT_DISPLAY: INPUT menu text and toggle at 0x8004AEAC; the order tables hold 14 rows.
 ; -----------------------------------------------------------------------------
 .org 0x8004ACCC
 Menu_Nav:
@@ -1671,8 +1928,14 @@ L_8004ACF0:
     addiu t4,t4,0x1                    ; 8004ACF8
 L_8004ACFC:
     bgez t4,L_8004AD0C                 ; 8004ACFC
+.if INPUT_DISPLAY
+    sltiu t1,t4,0xE                    ; 8004AD00
+    addiu t4,zero,0xD                  ; 8004AD04
+.else
     sltiu t1,t4,0xD                    ; 8004AD00
     addiu t4,zero,0xC                  ; 8004AD04
+.endif
+.org 0x8004AD08
     addiu t1,zero,0x1                  ; 8004AD08
 L_8004AD0C:
     bne t1,zero,L_8004AD18             ; 8004AD0C
@@ -1695,14 +1958,27 @@ Menu_RowY:
     sll t3,t2,3                        ; 8004AD48
 Menu_DisplayPos:
     .word 0x03020100                   ; 8004AD4C
+.if INPUT_DISPLAY
+    .word 0x0A090807                   ; 8004AD50
+    .word 0x040D0C0B                   ; 8004AD54
+    .word 0x00000605                   ; 8004AD58
+.else
     .word 0x09080706                   ; 8004AD50
     .word 0x040C0B0A                   ; 8004AD54
     .word 0x00000005                   ; 8004AD58
+.endif
+.org 0x8004AD5C
 Menu_Order:
     .word 0x03020100                   ; 8004AD5C
+.if INPUT_DISPLAY
+    .word 0x040D0C0B                   ; 8004AD60
+    .word 0x08070605                   ; 8004AD64
+    .word 0x00000A09                   ; 8004AD68
+.else
     .word 0x05040C0B                   ; 8004AD60
     .word 0x09080706                   ; 8004AD64
     .word 0x0000000A                   ; 8004AD68
+.endif
 
 .org 0x8004AD70
 CamFix_Fade:
@@ -1782,32 +2058,87 @@ L_8004AE64:
     j L_80016C84                       ; 8004AE64
     nop                                ; 8004AE68
 
-.if MENU_L1L3
 ; -----------------------------------------------------------------------------
-; MENU L1+L3 VARIANT (v1.0.14 MenuL1L3), in the free space of the 0x8004ACCC cave
-;   The Practice menu opens/closes with L1+L3 (both held, either pressed last)
-;   instead of L3 alone, and not while the START pause menu is open.
-;   t3 = buttons held, t0 = new presses (edges). On a match it continues at the
-;   original toggle code (0x800289B8); otherwise it clears t2 and skips it.
+; MENU_L1L3 variant: L1+L3 menu toggle (v1.0.14)
+;   The pad hook at 0x800289AC jumps here before the normal L3 toggle. The menu toggles only when L1 and L3
+;   are both held (t3 & 0x204) and one of them was pressed this frame (t0 & 0x204), and not in the START pause menu.
 ; -----------------------------------------------------------------------------
 .org 0x8004AE70
+.if MENU_L1L3
 MenuL1L3:
-    andi t4,t3,0x204                   ; 8004AE70  L1 and L3 both held? (0x204 = L1 + L3 in the game pad word)
+    andi t4,t3,0x204                   ; 8004AE70
     xori t4,t4,0x204                   ; 8004AE74
     bne t4,zero,MenuL1L3_No            ; 8004AE78
-    andi t2,t0,0x204                   ; 8004AE7C  one of them pressed this frame?
+    andi t2,t0,0x204                   ; 8004AE7C
     beq t2,zero,MenuL1L3_No            ; 8004AE80
     nop                                ; 8004AE84
     lui t4,0x800C                      ; 8004AE88
     lbu t4,-0x65EB(t4)                 ; 8004AE8C  [0x800B9A15 START pause menu open]
-    nop                                ; 8004AE90  load delay
+.else
+.endif
+
+; -----------------------------------------------------------------------------
+; INPUT_DISPLAY: INPUT menu row (v1.0.15)
+;   Menu text "INPUT ON/OFF" (logical row 13) and its toggle of HUD bit 0x40.
+; -----------------------------------------------------------------------------
+.org 0x8004AE94
+.if MENU_L1L3
     bne t4,zero,MenuL1L3_No            ; 8004AE94
     nop                                ; 8004AE98
-    j 0x800289B8                       ; 8004AE9C  toggle the menu
+    j L_800289B8                       ; 8004AE9C
     nop                                ; 8004AEA0
 MenuL1L3_No:
     j L_800289C0                       ; 8004AEA4
     or t2,zero,zero                    ; 8004AEA8
+.else
+.endif
+.org 0x8004AEAC
+.if INPUT_DISPLAY
+Input_MenuText:
+    addiu t0,zero,0xE                  ; 8004AEAC
+    bne a0,t0,Input_MenuTextNext       ; 8004AEB0
+    lui t1,0x2020                      ; 8004AEB4
+    ori t1,t1,0x2020                   ; 8004AEB8  [0x20202020]
+    sw t1,0x0(a1)                      ; 8004AEBC
+    lbu t2,0x1(s0)                     ; 8004AEC0
+    addiu t3,zero,0xD                  ; 8004AEC4
+    bne t2,t3,L_8004AED4               ; 8004AEC8
+    addiu t3,zero,0x2D                 ; 8004AECC
+    sb t3,0x0(a1)                      ; 8004AED0
+L_8004AED4:
+    lui t2,0x5550                      ; 8004AED4
+    ori t2,t2,0x4E49                   ; 8004AED8  [0x55504E49]
+    sw t2,0x4(a1)                      ; 8004AEDC
+    lui t2,0x2020                      ; 8004AEE0
+    ori t2,t2,0x2054                   ; 8004AEE4  [0x20202054]
+    sw t2,0x8(a1)                      ; 8004AEE8
+    lbu t2,0x2(s0)                     ; 8004AEEC
+    lui t0,0x8002                      ; 8004AEF0
+    andi t2,t2,0x40                    ; 8004AEF4
+    beq t2,zero,L_8004AF04             ; 8004AEF8
+    lw t1,-0x3858(t0)                  ; 8004AEFC  [0x8001C7A8]
+    lw t1,-0x3854(t0)                  ; 8004AF00  [0x8001C7AC]
+L_8004AF04:
+    nop                                ; 8004AF04
+    swr t1,0xA(a1)                     ; 8004AF08
+    swl t1,0xD(a1)                     ; 8004AF0C
+    jr ra                              ; 8004AF10
+    sb zero,0xE(a1)                    ; 8004AF14
+Input_MenuTextNext:
+    j L_8001C648                       ; 8004AF18
+    nop                                ; 8004AF1C
+Input_Toggle:
+    addiu t0,zero,0xD                  ; 8004AF20
+    bne a0,t0,Input_ToggleNext         ; 8004AF24
+    lbu t1,0x2(s0)                     ; 8004AF28
+    nop                                ; 8004AF2C
+    xori t1,t1,0x40                    ; 8004AF30
+    jr ra                              ; 8004AF34
+    sb t1,0x2(s0)                      ; 8004AF38
+Input_ToggleNext:
+    j SaveLoadEntry                    ; 8004AF3C
+    nop                                ; 8004AF40
+.else
 .endif
 
 ; -----------------------------------------------------------------------------

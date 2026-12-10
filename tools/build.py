@@ -3,7 +3,7 @@
 Brave Fencer Musashi (USA) Track 1.
 
 Usage:
-    python3 tools/build.py "path/to/Brave Fencer Musashi (Track 1).bin" [--patch practice|practice-l1l3|practice-v1.0.13|collision]
+    python3 tools/build.py "path/to/Brave Fencer Musashi (Track 1).bin" [--patch practice|practice-l1l3|practice-v1.0.14|practice-v1.0.14-l1l3|practice-v1.0.13|collision]
                            [-o out.bin] [--armips PATH] [--xdelta] [--no-verify]
 
 Steps (all done here, nothing else is needed but Python 3 and armips):
@@ -28,17 +28,23 @@ ORIG_SIZE = 364846944
 PATCHES = {
     # name: (assembler source, armips -definelabel values, texture rows or None,
     #        SHA-1 of the patched Track 1, release name)
-    'practice':        ('src/practice/main.asm', {'PRACTICE_V1013': 0, 'MENU_L1L3': 0},
-                        'assets/practice/loading_text.txt',
-                        '493ffdb566b44ce546d04893d190066045aab271', 'Practice Patch v1.0.14'),
-    'practice-l1l3':   ('src/practice/main.asm', {'PRACTICE_V1013': 0, 'MENU_L1L3': 1},
-                        'assets/practice/loading_text.txt',
-                        '5c7e183375c55219a8eb0ce73478e76d3c0a87c0', 'Practice Patch v1.0.14 (menu on L1+L3)'),
-    'practice-v1.0.13': ('src/practice/main.asm', {'PRACTICE_V1013': 1, 'MENU_L1L3': 0},
-                        'assets/practice/loading_text.txt',
-                        '58390d42c6d531f502e212156eaa18eb35f445df', 'Practice Patch v1.0.13'),
-    'collision':       ('src/collision/main.asm', {}, None,
-                        '1e7ee89e0546ddc3dadcf80f980f892cd41487e9', 'Collision Viewer v0.6'),
+    'practice':              ('src/practice/main.asm', {'PRACTICE_V1013': 0, 'MENU_L1L3': 0, 'INPUT_DISPLAY': 1},
+                              'assets/practice/loading_text.txt',
+                              '81f690aa1450a73ad9bd708b2012b7890be448b9', 'Practice Patch v1.0.17 (INPUT display)'),
+    'practice-l1l3':         ('src/practice/main.asm', {'PRACTICE_V1013': 0, 'MENU_L1L3': 1, 'INPUT_DISPLAY': 1},
+                              'assets/practice/loading_text.txt',
+                              'ffe6454ab35a8f8b5b27899c338a3bd72cee11b5', 'Practice Patch v1.0.17 (INPUT display, menu on L1+L3)'),
+    'practice-v1.0.14':      ('src/practice/main.asm', {'PRACTICE_V1013': 0, 'MENU_L1L3': 0, 'INPUT_DISPLAY': 0},
+                              'assets/practice/loading_text.txt',
+                              '493ffdb566b44ce546d04893d190066045aab271', 'Practice Patch v1.0.14'),
+    'practice-v1.0.14-l1l3': ('src/practice/main.asm', {'PRACTICE_V1013': 0, 'MENU_L1L3': 1, 'INPUT_DISPLAY': 0},
+                              'assets/practice/loading_text.txt',
+                              '5c7e183375c55219a8eb0ce73478e76d3c0a87c0', 'Practice Patch v1.0.14 (menu on L1+L3)'),
+    'practice-v1.0.13':      ('src/practice/main.asm', {'PRACTICE_V1013': 1, 'MENU_L1L3': 0, 'INPUT_DISPLAY': 0},
+                              'assets/practice/loading_text.txt',
+                              '58390d42c6d531f502e212156eaa18eb35f445df', 'Practice Patch v1.0.13'),
+    'collision':             ('src/collision/main.asm', {}, None,
+                              '1e7ee89e0546ddc3dadcf80f980f892cd41487e9', 'Collision Viewer v0.6'),
 }
 
 # ---------------------------------------------------------------- EDC / ECC (Mode 2 Form 1)

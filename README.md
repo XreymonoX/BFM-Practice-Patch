@@ -1,10 +1,10 @@
 # Brave Fencer Musashi – Practice Patch
 
-A practice patch for **Brave Fencer Musashi (USA)** on PlayStation, made for speedrun practice. It adds an in-game practice menu, on-screen displays (position, speed, ground, RNG, EXP, SWS RNG), area and boss restarts, partial save states (not full emulator save states), and position save/load.
+A practice patch for **Brave Fencer Musashi (USA)** on PlayStation, made for speedrun practice. It adds an in-game practice menu, on-screen displays (position, speed, ground, RNG, EXP, SWS RNG, controller input), area and boss restarts, partial save states (not full emulator save states), and position save/load.
 
 This repository contains two patches, each with the **complete source** needed to rebuild it from scratch:
 
-- **Practice Patch v1.0.14**, the main patch, in two variants: Practice menu on **L3** (standard) or on **L1+L3**.
+- **Practice Patch**, the main patch: **v1.0.17** (with the INPUT display) and **v1.0.14** (without it), each with the Practice menu on **L3** or on **L1+L3**.
 - **[Collision Viewer v0.6](#collision-viewer)**, a separate research tool that draws the game's collision geometry and hitboxes.
 
 The two are separate patches. Apply only one of them.
@@ -15,11 +15,13 @@ It does not contain the game. You need your own copy of the original disc.
 
 | Patch | File |
 |---|---|
-| Practice Patch **v1.0.14** (menu on L3) | [`patches/BFM_Practice_v1.0.14.xdelta`](patches/BFM_Practice_v1.0.14.xdelta) |
-| Practice Patch **v1.0.14**, menu on **L1+L3** | [`patches/BFM_Practice_v1.0.14_MenuL1L3.xdelta`](patches/BFM_Practice_v1.0.14_MenuL1L3.xdelta) |
+| Practice Patch **v1.0.17**, with INPUT display, menu on L3 | [`patches/BFM_Practice_v1.0.17.xdelta`](patches/BFM_Practice_v1.0.17.xdelta) |
+| Practice Patch **v1.0.17**, with INPUT display, menu on **L1+L3** | [`patches/BFM_Practice_v1.0.17_MenuL1L3.xdelta`](patches/BFM_Practice_v1.0.17_MenuL1L3.xdelta) |
+| Practice Patch **v1.0.14**, without INPUT display, menu on L3 | [`patches/BFM_Practice_v1.0.14.xdelta`](patches/BFM_Practice_v1.0.14.xdelta) |
+| Practice Patch **v1.0.14**, without INPUT display, menu on **L1+L3** | [`patches/BFM_Practice_v1.0.14_MenuL1L3.xdelta`](patches/BFM_Practice_v1.0.14_MenuL1L3.xdelta) |
 | Collision Viewer **v0.6** | [`patches/BFM_CollisionView_v0.6.xdelta`](patches/BFM_CollisionView_v0.6.xdelta) |
 
-The two v1.0.14 variants are identical except for the button that opens the Practice menu. Older versions are kept in [`patches/older/`](patches/older/) (Practice v1.0.13).
+v1.0.17 is v1.0.14 plus the INPUT option. In each version, the two variants differ only in the button that opens the Practice menu. Older versions are kept in [`patches/older/`](patches/older/) (Practice v1.0.13).
 
 ## Required original file
 
@@ -37,6 +39,8 @@ Patched result SHA-1:
 
 | Patch | SHA-1 of the patched Track 1 |
 |---|---|
+| Practice v1.0.17 | `81f690aa1450a73ad9bd708b2012b7890be448b9` |
+| Practice v1.0.17, menu on L1+L3 | `ffe6454ab35a8f8b5b27899c338a3bd72cee11b5` |
 | Practice v1.0.14 | `493ffdb566b44ce546d04893d190066045aab271` |
 | Practice v1.0.14, menu on L1+L3 | `5c7e183375c55219a8eb0ce73478e76d3c0a87c0` |
 | Practice v1.0.13 (older) | `58390d42c6d531f502e212156eaa18eb35f445df` |
@@ -50,10 +54,10 @@ Tracks 2–4 (audio) and the `.cue` are **not** modified; keep them next to the 
 2. Apply the `.xdelta` to Track 1 with any xdelta3 tool:
    - Web: [Rom Patcher JS](https://www.marcrobledo.com/RomPatcher.js/)
    - Windows: Delta Patcher / xdeltaUI
-   - Command line: `xdelta3 -d -s "Brave Fencer Musashi (Track 1).bin" BFM_Practice_v1.0.14.xdelta "Brave Fencer Musashi (Track 1).bin.new"`
+   - Command line: `xdelta3 -d -s "Brave Fencer Musashi (Track 1).bin" BFM_Practice_v1.0.17.xdelta "Brave Fencer Musashi (Track 1).bin.new"`
 3. Replace (or rename) Track 1 with the patched file so the `.cue` still points to it, and load the `.cue` in your emulator.
 
-## Controls (v1.0.14)
+## Controls (v1.0.14 and v1.0.17)
 
 | Combo | Action |
 |---|---|
@@ -82,6 +86,7 @@ Each slot stores the area/scene, position, camera, HP/BP, items, flags and RNG. 
 | RNG | Show RNG |
 | EXP | Show level and EXP for Body, Mind, Fusion and Lumina, e.g. `BODY LV12 5/487` (`MAX` at the level cap) |
 | SWS RNG | Show `SWS RNG b (nn)`: b is bit 0x40 of the frame counter, nn is the frames until it flips |
+| INPUT | v1.0.17 only. Show the controller input at the top right: each button's label appears while it is held, and the left analog stick appears as a 3×3 grid with its X/Y values while it is moved |
 | SAVE 1 / SAVE 2 | Save state to slot 1 / 2 |
 | LOAD 1 / LOAD 2 | Load state from slot 1 / 2 |
 | SLOT | Select the slot used by the combos (`SLOT 1` / `SLOT 2`) |
@@ -96,6 +101,10 @@ The loading screen says **NOW PRACTICING...** so you can tell at a glance that t
 
 - **Tested:** Beetle PSX (Mednafen PSX core), DuckStation.
 - **Not tested yet:** real hardware.
+
+## Changes in v1.0.17
+
+- **New INPUT option** in the Practice menu (below SWS RNG): shows the buttons you are holding and the left analog stick at the top right of the screen. v1.0.14 stays available for anyone who prefers the patch without it.
 
 ## Changes in v1.0.14
 
@@ -121,8 +130,10 @@ It works with 2 MB RAM. With an emulator's 8 MB RAM option it uses larger drawin
 Everything needed to rebuild every patch from a clean Track 1 is here, and the results are byte-identical to the releases:
 
 ```
-python3 tools/build.py "Brave Fencer Musashi (Track 1).bin" --patch practice --xdelta        # v1.0.14
-python3 tools/build.py "Brave Fencer Musashi (Track 1).bin" --patch practice-l1l3 --xdelta   # v1.0.14, menu on L1+L3
+python3 tools/build.py "Brave Fencer Musashi (Track 1).bin" --patch practice --xdelta               # v1.0.17
+python3 tools/build.py "Brave Fencer Musashi (Track 1).bin" --patch practice-l1l3 --xdelta          # v1.0.17, menu on L1+L3
+python3 tools/build.py "Brave Fencer Musashi (Track 1).bin" --patch practice-v1.0.14 --xdelta
+python3 tools/build.py "Brave Fencer Musashi (Track 1).bin" --patch practice-v1.0.14-l1l3 --xdelta
 python3 tools/build.py "Brave Fencer Musashi (Track 1).bin" --patch practice-v1.0.13 --xdelta
 python3 tools/build.py "Brave Fencer Musashi (Track 1).bin" --patch collision --xdelta
 ```
@@ -131,7 +142,7 @@ It needs Python 3 and the [armips](https://github.com/Kingcom/armips) assembler.
 
 | Path | Contents |
 |---|---|
-| [`src/practice/main.asm`](src/practice/main.asm) | All the Practice Patch code: every change to the executable as commented MIPS assembly (armips). One source for v1.0.14, the L1+L3 variant and v1.0.13. |
+| [`src/practice/main.asm`](src/practice/main.asm) | All the Practice Patch code: every change to the executable as commented MIPS assembly (armips). One source for every Practice version and variant. |
 | [`src/collision/main.asm`](src/collision/main.asm) | All the Collision Viewer code, in the same format |
 | [`assets/practice/loading_text.txt`](assets/practice/loading_text.txt) | The "NOW PRACTICING..." texture rows |
 | [`tools/build.py`](tools/build.py) | Builds either patch from the original Track 1 and checks its SHA-1 |
