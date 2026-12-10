@@ -3,13 +3,14 @@
 Brave Fencer Musashi (USA) Track 1.
 
 Usage:
-    python3 tools/build.py "path/to/Brave Fencer Musashi (Track 1).bin" [--patch practice|collision]
+    python3 tools/build.py "path/to/Brave Fencer Musashi (Track 1).bin" [--patch practice|practice-l1l3|practice-v1.0.13|collision]
                            [-o out.bin] [--armips PATH] [--xdelta] [--no-verify]
 
 Steps (all done here, nothing else is needed but Python 3 and armips):
   1. Check the SHA-1 of the input Track 1.
   2. Read the ISO 9660 file system and extract SLUS_007.26 (the main executable) to build/.
-  3. Run armips on src/<patch>/main.asm, which patches build/SLUS_007.26 in place.
+  3. Run armips on src/<patch>/main.asm (with the variant's -definelabel values),
+     which patches build/SLUS_007.26 in place.
   4. Write the patched executable back into the disc image.
   5. Practice only: apply the "NOW PRACTICING..." loading-screen texture rows from
      assets/practice/loading_text.txt to MAIN.CD, SC01.CD, SC03.CD and SC07.CD
@@ -25,11 +26,19 @@ UD = 24                # offset of the 2048-byte user data in a Mode 2 Form 1 se
 ORIG_SHA1 = 'b44f0f0a19936f23b26188b658e13201a6a9c211'
 ORIG_SIZE = 364846944
 PATCHES = {
-    # name: (assembler source, texture rows or None, SHA-1 of the patched Track 1, release name)
-    'practice':  ('src/practice/main.asm', 'assets/practice/loading_text.txt',
-                  '58390d42c6d531f502e212156eaa18eb35f445df', 'Practice Patch v1.0.13'),
-    'collision': ('src/collision/main.asm', None,
-                  '1e7ee89e0546ddc3dadcf80f980f892cd41487e9', 'Collision Viewer v0.6'),
+    # name: (assembler source, armips -definelabel values, texture rows or None,
+    #        SHA-1 of the patched Track 1, release name)
+    'practice':        ('src/practice/main.asm', {'PRACTICE_V1013': 0, 'MENU_L1L3': 0},
+                        'assets/practice/loading_text.txt',
+                        '493ffdb566b44ce546d04893d190066045aab271', 'Practice Patch v1.0.14'),
+    'practice-l1l3':   ('src/practice/main.asm', {'PRACTICE_V1013': 0, 'MENU_L1L3': 1},
+                        'assets/practice/loading_text.txt',
+                        '5c7e183375c55219a8eb0ce73478e76d3c0a87c0', 'Practice Patch v1.0.14 (menu on L1+L3)'),
+    'practice-v1.0.13': ('src/practice/main.asm', {'PRACTICE_V1013': 1, 'MENU_L1L3': 0},
+                        'assets/practice/loading_text.txt',
+                        '58390d42c6d531f502e212156eaa18eb35f445df', 'Practice Patch v1.0.13'),
+    'collision':       ('src/collision/main.asm', {}, None,
+                        '1e7ee89e0546ddc3dadcf80f980f892cd41487e9', 'Collision Viewer v0.6'),
 }
 
 # ---------------------------------------------------------------- EDC / ECC (Mode 2 Form 1)
@@ -115,7 +124,7 @@ def main():
     ap.add_argument('--xdelta', action='store_true', help='also create build/<patch>/<patch>.xdelta with xdelta3')
     ap.add_argument('--no-verify', action='store_true', help='do not stop if the result SHA-1 differs (for modified sources)')
     args = ap.parse_args()
-    asm, rows_file, result_sha1, release = PATCHES[args.patch]
+    asm, defs, rows_file, result_sha1, release = PATCHES[args.patch]
     outdir = os.path.join(ROOT, 'build', args.patch)
     args.out = args.out or os.path.join(outdir, 'Brave Fencer Musashi (Track 1).bin')
 
@@ -134,7 +143,10 @@ def main():
     exe = os.path.join(build, 'SLUS_007.26')
     open(exe, 'wb').write(read_user(img, lba, (size + 2047) // 2048)[:size])
     armips = shutil.which(args.armips) or args.armips
-    r = subprocess.run([armips, asm], cwd=ROOT)
+    cmd = [armips]
+    for k, v in defs.items():
+        cmd += ['-definelabel', k, str(v)]
+    r = subprocess.run(cmd + [asm], cwd=ROOT)
     if r.returncode:
         sys.exit('armips failed')
     new = open(exe, 'rb').read()

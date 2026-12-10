@@ -128,6 +128,9 @@ exec(open(HERE+'/reorder_add.py').read())
 exec(open(HERE+'/fix_add.py').read())
 exec(open(HERE+'/room_add.py').read())
 exec(open(HERE+'/blk_add.py').read())
+# v1.0.14 extras, chosen by rebuild.py: qfix_add (PosLoadFix), l3l1_add (menu on L1+L3)
+for _x in [x for x in __import__('os').environ.get('BFM_EXTRA','').split(',') if x]:
+    exec(open(HERE+'/'+_x+'.py').read())
 # load: only point the reload at the entrance record when it belongs to this zone (same as Restart)
 STUB=0x8002884C; t3_=11
 put(0x8001C500,[I(15,0,t0,0x8008), I(37,t0,t4,-29104), I(15,0,t5,0x800C), I(37,t5,t5,-26104), I(36,t0,t1,-29102), j(STUB)])

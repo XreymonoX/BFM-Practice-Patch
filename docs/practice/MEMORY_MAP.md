@@ -1,8 +1,10 @@
-# Memory map (v1.0.13)
+# Memory map (v1.0.14)
 
 Target: *Brave Fencer Musashi* (USA, SLUS-007.26). Main executable `SLUS_007.26`: 0x800 byte header, loaded at **0x80010000**, 0x64800 bytes (ends at 0x80074800). File offset = RAM address − 0x8000F800.
 
-The Practice Patch changes **1616 words** of the executable and **11 texture rows** in four data files. Nothing else on the disc changes. No file changes size or position.
+The Practice Patch changes **1616 words** of the executable (1633 in the L1+L3 menu variant) and **11 texture rows** in four data files. Nothing else on the disc changes. No file changes size or position.
+
+v1.0.14 differs from v1.0.13 in one word (the fix in section 5). The L1+L3 variant adds a hook at 0x800289AC–0x800289B3 (inside the PadHook cave) and 17 words at 0x8004AE70–0x8004AEAB (see 2.2). The source builds all three with `.if PRACTICE_V1013` / `.if MENU_L1L3`.
 
 All the code is in [`src/practice/main.asm`](../../src/practice/main.asm). It is ordered by address and has the same sections as this document.
 
@@ -36,19 +38,19 @@ Every cave is an original game function that is overwritten in full. To check th
 |---|---|---|
 | 0x80016C28–0x80016E73 / –0x80016EAF | 2 unreferenced functions (0x80016C28, 0x80016D78) | LoadRestart (0x80016C28) with display blanking, blank-counter reset (0x80016D54), SPD vertical speed 0 on the ground (0x80016D60), L3 ignored in the pause menu (0x80016D8C), EventRestartWatch (0x80016DB0) |
 | 0x8004A794–0x8004A8FF / –0x8004AA17 | 2 unreferenced GPU library functions (GsPrstF3LFG + neighbour) | SWS RNG HUD, menu row and toggle (v1.0.9) |
-| 0x8004ACCC–0x8004AE6B / –0x8004AF5B | 2 unreferenced GTE helper functions (GsPrstF4LFG + neighbour) | Menu order NAV/YP and its tables at 0x8004AD4C / 0x8004AD5C (v1.0.10), event-camera load fix at 0x8004AD70 (v1.0.11), room-restart list at 0x8004AE18 (v1.0.12), blank-frame limiter at 0x8004AE38 (v1.0.13) |
+| 0x8004ACCC–0x8004AE6B / –0x8004AF5B | 2 unreferenced GTE helper functions (GsPrstF4LFG + neighbour) | Menu order NAV/YP and its tables at 0x8004AD4C / 0x8004AD5C (v1.0.10), event-camera load fix at 0x8004AD70 (v1.0.11), room-restart list at 0x8004AE18 (v1.0.12), blank-frame limiter at 0x8004AE38 (v1.0.13); L1+L3 menu check at 0x8004AE70–0x8004AEAB (v1.0.14 MenuL1L3 variant only) |
 | 0x80059074–0x80059233 | 2 unreferenced debug functions (DumpDrawEnv, DumpDispEnv) | EXP display text routine, and the name and offset tables at 0x80059204 (v1.0.8) |
 | 0x80059E6C–0x80059F87 | 1 unreferenced function (DrawOTagEnv) | EXP HUD line, menu text and toggle (v1.0.8) |
 
 ### 2.3 Free space still available
 
-These parts of the caves are not used by v1.0.13. They still hold the original (unreferenced) code, so new code can go there:
+These parts of the caves are not used by v1.0.14. They still hold the original (unreferenced) code, so new code can go there:
 
 | Range | Size |
 |---|---|
 | 0x80016E74–0x80016EAF | 60 bytes |
 | 0x8004A900–0x8004AA17 | 280 bytes |
-| 0x8004AE6C–0x8004AF5B | 240 bytes |
+| 0x8004AE6C–0x8004AF5B | 240 bytes (0x8004AEAC–0x8004AF5B, 176 bytes, in the L1+L3 variant) |
 | 0x800591D0–0x80059203 | 52 bytes |
 | 0x80059218–0x80059233 | 28 bytes |
 | 0x80059F44–0x80059F87 | 68 bytes |
@@ -61,7 +63,7 @@ The base regions in 2.1 are practically full (1–9 words left each).
 |---|---|
 | 0x8006B144–0x8006B543 | `_spu_zerobuf`, the zero buffer that the sound library sends to the SPU by DMA. Early Practice versions kept code here. v0.10.6 moved that code out, and the buffer is zero again. |
 | 0x80063548–0x800636D3 | `D_80063548`, a `GsCOORDINATE2` of the graphics library, filled at run time |
-| 0x8008C000–0x8008FFFF | Used by Practice before v0.10.6. It collides with sound buffers, so `reloc_mods` moved it to 0x801F9000 (below). v1.0.13 does not reference it. |
+| 0x8008C000–0x8008FFFF | Used by Practice before v0.10.6. It collides with sound buffers, so `reloc_mods` moved it to 0x801F9000 (below). v1.0.14 does not reference it. |
 
 ## 3. RAM used by Practice (outside the executable)
 
@@ -112,10 +114,12 @@ Hardware: during loads the code writes 0x03000001 / 0x03000000 to GP1 (0x1F80181
 
 [`assets/practice/loading_text.txt`](../../assets/practice/loading_text.txt) lists every replaced row: its file, offset, the SHA-1 of the original row (the build checks it) and the new bytes. [`tools/render_loading_text.py`](../../tools/render_loading_text.py) draws the rows from a string. With "NOW PRACTICING..." it gives exactly the rows in the asset.
 
-## 5. Known issue (latent, since v0.10.6)
+## 5. Fixed in v1.0.14: position save word (PosLoadFix)
 
-The relocation missed one delay-slot store. At **0x80028974**, `sw t6,-0x1010(t4)` with t4 = 0x80200000 writes the 5th quick-save word to **0x801FEFF0**. The intended address is 0x801FBFF0, and the quick load at 0x800196C4 reads it back from there.
+From v0.10.6 to v1.0.13, the relocation of the Practice RAM missed one delay-slot store:
 
-- 0x801FEFF0 is unused, so nothing is corrupted.
-- That one word (+0x44 of the saved struct) is not restored by the quick load.
-- The fix is one word: change the immediate at 0x80028974 from 0xEFF0 to 0xBFF0 (`sw t6,-0x4010(t4)`). It is **not** in v1.0.13, so that the build stays identical to the released patch.
+- At **0x80028974**, position save (R1+START) stored the 5th of the 5 saved player model words (model +0x34..+0x44) with `sw t6,-0x1010(t4)` (t4 = 0x80200000), i.e. to **0x801FEFF0**.
+- Position load (R1+SELECT, at 0x800196C4) reads that word back from **0x801FBFF0**, which was never written. So every position load wrote a stale value (normally 0) into model +0x44.
+- 0x801FEFF0 is unused, so nothing else was corrupted.
+
+v1.0.14 changes that one word to `sw t6,-0x4010(t4)` (immediate 0xEFF0 → 0xBFF0), so the word is stored at 0x801FBFF0 and restored correctly. `--patch practice-v1.0.13` still builds the old behaviour, to reproduce the previous release.

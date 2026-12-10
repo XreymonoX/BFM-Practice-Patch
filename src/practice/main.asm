@@ -1,8 +1,13 @@
 ; =============================================================================
-; Brave Fencer Musashi (USA, SLUS-007.26) - Practice Patch v1.0.13
+; Brave Fencer Musashi (USA, SLUS-007.26) - Practice Patch v1.0.14
 ; Complete source of every change to the main executable, for the armips assembler.
 ;
-; Assemble with tools/build.py --patch practice, which extracts SLUS_007.26 from the original Track 1
+; One source, three builds, selected with armips -definelabel (tools/build.py does this):
+;   --patch practice          PRACTICE_V1013=0 MENU_L1L3=0   v1.0.14 (menu on L3)
+;   --patch practice-l1l3     PRACTICE_V1013=0 MENU_L1L3=1   v1.0.14, menu on L1+L3
+;   --patch practice-v1.0.13  PRACTICE_V1013=1 MENU_L1L3=0   v1.0.13 (previous release)
+;
+; Assemble with tools/build.py --patch <variant>, which extracts SLUS_007.26 from the original Track 1
 ; to build/, runs:   armips src/practice/main.asm   (from the repository root)
 ; and writes the result back into the disc image.
 ;
@@ -931,7 +936,11 @@ sub_80028924:
     sw t7,-0x4018(t4)                  ; 80028968  [0x801FBFE8]
     sw t5,-0x4014(t4)                  ; 8002896C  [0x801FBFEC]
     jr ra                              ; 80028970
-    sw t6,-0x1010(t4)                  ; 80028974  [0x801FEFF0]
+.if PRACTICE_V1013
+    sw t6,-0x1010(t4)                  ; 80028974  [0x801FEFF0]  v1.0.13: bug, stores the 5th position word outside the buffer
+.else
+    sw t6,-0x4010(t4)                  ; 80028974  [0x801FBFF0 quick-save extra word]  v1.0.14 fix (PosLoadFix)
+.endif
 sub_80028978:
     lui t7,0x800C                      ; 80028978
     lhu t8,-0x6622(t7)                 ; 8002897C  [0x800B99DE game mode]
@@ -947,8 +956,13 @@ sub_80028978:
 L_800289A4:
     nor t0,t0,zero                     ; 800289A4
     and t0,t0,t3                       ; 800289A8
+.if MENU_L1L3
+    j MenuL1L3                         ; 800289AC  L1+L3 variant: check the combo first
+    sh t3,-0x4FF8(t9)                  ; 800289B0  [0x801FB008 Practice state +0x8]
+.else
     andi t2,t0,0x200                   ; 800289AC
     beq t2,zero,L_800289C0             ; 800289B0
+.endif
     sh t3,-0x4FF8(t9)                  ; 800289B4  [0x801FB008 Practice state +0x8]
     xori t1,t1,0x1                     ; 800289B8
     sb t1,-0x5000(t9)                  ; 800289BC  [0x801FB000 Practice state]
@@ -1767,6 +1781,34 @@ L_8004AE60:
 L_8004AE64:
     j L_80016C84                       ; 8004AE64
     nop                                ; 8004AE68
+
+.if MENU_L1L3
+; -----------------------------------------------------------------------------
+; MENU L1+L3 VARIANT (v1.0.14 MenuL1L3), in the free space of the 0x8004ACCC cave
+;   The Practice menu opens/closes with L1+L3 (both held, either pressed last)
+;   instead of L3 alone, and not while the START pause menu is open.
+;   t3 = buttons held, t0 = new presses (edges). On a match it continues at the
+;   original toggle code (0x800289B8); otherwise it clears t2 and skips it.
+; -----------------------------------------------------------------------------
+.org 0x8004AE70
+MenuL1L3:
+    andi t4,t3,0x204                   ; 8004AE70  L1 and L3 both held? (0x204 = L1 + L3 in the game pad word)
+    xori t4,t4,0x204                   ; 8004AE74
+    bne t4,zero,MenuL1L3_No            ; 8004AE78
+    andi t2,t0,0x204                   ; 8004AE7C  one of them pressed this frame?
+    beq t2,zero,MenuL1L3_No            ; 8004AE80
+    nop                                ; 8004AE84
+    lui t4,0x800C                      ; 8004AE88
+    lbu t4,-0x65EB(t4)                 ; 8004AE8C  [0x800B9A15 START pause menu open]
+    nop                                ; 8004AE90  load delay
+    bne t4,zero,MenuL1L3_No            ; 8004AE94
+    nop                                ; 8004AE98
+    j 0x800289B8                       ; 8004AE9C  toggle the menu
+    nop                                ; 8004AEA0
+MenuL1L3_No:
+    j L_800289C0                       ; 8004AEA4
+    or t2,zero,zero                    ; 8004AEA8
+.endif
 
 ; -----------------------------------------------------------------------------
 ; CAVE 0x80059074-0x80059233 (v1.0.8)

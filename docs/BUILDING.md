@@ -4,12 +4,14 @@ The repository holds two independent patches for the same game, each built from 
 
 | `--patch` | Release | Source | Patched Track 1 SHA-1 |
 |---|---|---|---|
-| `practice` (default) | Practice Patch v1.0.13 | `src/practice/main.asm` + `assets/practice/loading_text.txt` | `58390d42c6d531f502e212156eaa18eb35f445df` |
+| `practice` (default) | Practice Patch v1.0.14 | `src/practice/main.asm` + `assets/practice/loading_text.txt` | `493ffdb566b44ce546d04893d190066045aab271` |
+| `practice-l1l3` | Practice Patch v1.0.14, menu on L1+L3 | same source, `MENU_L1L3=1` | `5c7e183375c55219a8eb0ce73478e76d3c0a87c0` |
+| `practice-v1.0.13` | Practice Patch v1.0.13 (previous release) | same source, `PRACTICE_V1013=1` | `58390d42c6d531f502e212156eaa18eb35f445df` |
 | `collision` | Collision Viewer v0.6 | `src/collision/main.asm` | `1e7ee89e0546ddc3dadcf80f980f892cd41487e9` |
 
-With the sources as they are in this repository, each build is **byte-identical** to its release. The input must be the original `Brave Fencer Musashi (Track 1).bin` (USA), SHA-1 `b44f0f0a19936f23b26188b658e13201a6a9c211`.
+With the sources as they are in this repository, each build is **byte-identical** to its release. The three Practice builds come from the same source: `tools/build.py` passes `-definelabel PRACTICE_V1013 0|1` and `-definelabel MENU_L1L3 0|1` to armips. The input must be the original `Brave Fencer Musashi (Track 1).bin` (USA), SHA-1 `b44f0f0a19936f23b26188b658e13201a6a9c211`.
 
-The two patches use the same free regions and cannot be applied together.
+The Practice Patch and the Collision Viewer use the same free regions and cannot be applied together.
 
 ## Requirements
 
@@ -28,6 +30,8 @@ From the repository root:
 
 ```
 python3 tools/build.py "path/to/Brave Fencer Musashi (Track 1).bin" --patch practice --xdelta
+python3 tools/build.py "path/to/Brave Fencer Musashi (Track 1).bin" --patch practice-l1l3 --xdelta
+python3 tools/build.py "path/to/Brave Fencer Musashi (Track 1).bin" --patch practice-v1.0.13 --xdelta
 python3 tools/build.py "path/to/Brave Fencer Musashi (Track 1).bin" --patch collision --xdelta
 ```
 
@@ -37,8 +41,8 @@ Output (Practice):
 input  SHA-1 b44f0f0a19936f23b26188b658e13201a6a9c211
 texture rows 99
 sectors changed 32
-output SHA-1 58390d42c6d531f502e212156eaa18eb35f445df -> build/practice/Brave Fencer Musashi (Track 1).bin
-OK: identical to the released Practice Patch v1.0.13
+output SHA-1 493ffdb566b44ce546d04893d190066045aab271 -> build/practice/Brave Fencer Musashi (Track 1).bin
+OK: identical to the released Practice Patch v1.0.14
 patch build/practice/practice.xdelta
 ```
 
@@ -46,7 +50,7 @@ What `tools/build.py` does:
 
 1. Checks the SHA-1 of the input.
 2. Reads the ISO 9660 file system and extracts `SLUS_007.26` to `build/`.
-3. Runs `armips src/<patch>/main.asm`, which patches `build/SLUS_007.26` in place.
+3. Runs `armips src/<patch>/main.asm` (with the variant's `-definelabel` values), which patches `build/SLUS_007.26` in place.
 4. Writes the executable back into its sectors.
 5. Practice only: applies the 99 texture rows in `assets/practice/loading_text.txt` to MAIN.CD, SC01.CD, SC03.CD and SC07.CD. It checks the original bytes of every row first.
 6. Recomputes the EDC/ECC of every changed Mode 2 Form 1 sector.
@@ -77,7 +81,7 @@ Rules to keep in mind (the R3000 does not protect you from these):
 The Python scripts that generated each patch during development are kept in `reference/`. They are an independent second way to build the same results:
 
 ```
-python3 reference/practice-python-generator/rebuild_v1013.py "Brave Fencer Musashi (Track 1).bin" out.bin
+python3 reference/practice-python-generator/rebuild.py "Brave Fencer Musashi (Track 1).bin" out.bin [v1.0.13|v1.0.14|v1.0.14-l1l3]
 python3 reference/collision-python-generator/mkcol9.py "Brave Fencer Musashi (Track 1).bin" out.bin
 ```
 

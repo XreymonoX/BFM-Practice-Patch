@@ -17,6 +17,7 @@ The game calls Practice code from exactly two places:
 - The cursor stores the *logical* row (0–12). Since v1.0.10, **Menu_Nav** and **Menu_RowY** map it to the display order POS, SPD, GND, RNG, EXP, SWS RNG, SAVE 1, LOAD 1, SAVE 2, LOAD 2, SLOT, DEBUG, TITLE. They use the tables at 0x8004AD4C (logical → display) and 0x8004AD5C (display → logical). This way the handler of each row did not have to change.
 - Text is built in 17 slots of 48 bytes at 0x801FB080 (pointers at 0x801FB3B0).
 - **L3PauseGuard** (v1.0.4): L3 does nothing while the game's START pause menu is open (0x800B9A15 ≠ 0).
+- **MenuL1L3** (v1.0.14 L1+L3 variant only, 0x8004AE70): the menu toggles only when L1 and L3 are both held and one of them was pressed this frame, and not in the START pause menu. The pad hook at 0x800289AC jumps there before the normal L3 toggle.
 - **DEBUG** switches the game mode to the leftover CHECK LIST debug menu with the game's own mode-change function.
 
 ## HUD lines
@@ -50,11 +51,11 @@ It reloads the current zone through the entrance used to enter it. The entrance 
 
 ## Quick status (L2+START / L2+SELECT)
 
-They use the game's own status backup: HP, BP, items and flags, but not the position. Quick load only works in the zone where you saved. See the known issue in [MEMORY_MAP.md](MEMORY_MAP.md#5-known-issue-latent-since-v0106).
+They use the game's own status backup: HP, BP, items and flags, but not the position. Quick load only works in the zone where you saved.
 
 ## Position (R1+START / R1+SELECT)
 
-They copy 0x2B8 bytes of the player block, plus the last safe ground position, to the `'POS1'` buffer at 0x801FC000, with a checksum. Position load only works in the same zone, and it also works while climbing or hanging from a wall.
+They copy 0x2B8 bytes of the player block, plus the last safe ground position, to the `'POS1'` buffer at 0x801FC000, with a checksum. Position load only works in the same zone, and it also works while climbing or hanging from a wall. Before v1.0.14 one of the saved model words was not restored; see [MEMORY_MAP.md](MEMORY_MAP.md#5-fixed-in-v1014-position-save-word-posloadfix).
 
 ## Loading screen
 
